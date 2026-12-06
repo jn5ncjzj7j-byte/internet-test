@@ -45,3 +45,68 @@ button:focus-visible,select:focus-visible{outline:2px solid var(--lime);outline-
 .history-section{position:relative;overflow:hidden}
 .history-section:before{content:"";position:absolute;top:0;left:8%;right:8%;height:1px;background:linear-gradient(90deg,transparent,rgba(108,242,223,.35),transparent)}
 @media(max-width:520px){.history-pagination{gap:5px}.page-button{min-height:34px;padding:0 9px;font-size:9px}.history-pagination span{min-width:78px;font-size:9px}.history-section .card-heading{align-items:flex-start;flex-direction:column}.history-section .result-actions{width:100%;justify-content:flex-start}}
+
+:root{color-scheme:dark;--bg:#080d18;--surface:#111a2b;--surface-soft:#17243a;--line:rgba(168,190,226,.13);--text:#f7f8ff;--muted:#9ba8c1;--lime:#b9f36b;--mint:#59e5d2;--blue:#8aa7ff}
+body{background:radial-gradient(ellipse at 12% 0%,rgba(77,106,205,.2),transparent 32%),radial-gradient(ellipse at 92% 24%,rgba(36,189,171,.12),transparent 29%),#080d18;font-family:Inter,'DM Sans',sans-serif}
+.topbar{max-width:1320px;height:88px;border-bottom-color:rgba(168,190,226,.1)}
+.brand-mark{width:46px;height:46px;border-radius:15px;background:linear-gradient(145deg,#243b5a,#111d32);border-color:rgba(137,167,255,.3);color:#7ce7dd}
+.brand-name{font-size:23px;letter-spacing:-1.4px}
+.top-actions{background:rgba(18,29,49,.72);border-color:rgba(137,167,255,.16);font-size:9px}
+main{width:min(1120px,calc(100% - 48px))}
+.intro{text-align:left;padding:66px 4px 34px}
+.eyebrow{background:rgba(137,167,255,.08);border-color:rgba(137,167,255,.22);color:#a9bcff;letter-spacing:1.5px}
+.eyebrow:before{background:#9bb1ff;box-shadow:0 0 12px #9bb1ff}
+.intro h1{max-width:720px;font-size:clamp(43px,6vw,68px);letter-spacing:-3.6px;line-height:1.03;margin:22px 0 15px}
+.intro h1 span{background:linear-gradient(100deg,#baf36e 4%,#67e8d8 52%,#9cb4ff 100%);-webkit-background-clip:text;background-clip:text}
+.intro p{max-width:620px;margin:0;color:#a3b0c7;font-size:15px;line-height:1.8}
+.test-panel,.info-card{background:linear-gradient(150deg,rgba(20,31,52,.98),rgba(12,20,36,.98));border-color:rgba(160,184,226,.15);box-shadow:0 26px 80px rgba(0,0,0,.28)}
+.test-panel{padding:30px 32px 25px;border-radius:28px}
+.test-panel:before{left:6%;right:6%;background:linear-gradient(90deg,transparent,rgba(137,167,255,.6),rgba(89,229,210,.5),transparent)}
+.test-head{align-items:flex-start}
+.section-kicker{color:#9fb4ff;letter-spacing:2px}
+.test-subtitle{font-size:13px;color:#9baac4}
+.unit-control{font-size:9px;color:#a4b1c8}
+.unit-control select{background:#101b30;border-color:rgba(158,180,225,.2);border-radius:12px;min-height:42px;padding-left:13px}
+.server-pill{background:#101b30;border-color:rgba(158,180,225,.17);min-height:42px;border-radius:12px}
+.main-test{padding:18px 0 25px}
+.gauge-wrap{width:min(420px,100%);height:220px}
+.gauge-track{stroke:#2c3a56}
+.gauge-progress{filter:drop-shadow(0 0 11px rgba(111,226,211,.34))}
+.gauge-reading{top:105px}
+.speed-value{font-size:74px;letter-spacing:-5px}
+.speed-unit{font-size:14px;color:#b9c6dc}
+.speed-caption{color:#93a2be}
+.start-button{height:64px;min-width:210px;border:0;border-radius:17px;background:linear-gradient(105deg,#c4f477,#6de4cf);box-shadow:0 14px 38px rgba(111,226,190,.2),inset 0 1px rgba(255,255,255,.7);font-size:13px}
+.start-button:hover{box-shadow:0 19px 44px rgba(111,226,190,.28),inset 0 1px rgba(255,255,255,.7)}
+.button-icon{width:34px;height:34px;border-radius:11px;background:rgba(8,24,34,.13)}
+.metrics{gap:13px}
+.metric-card{min-height:124px;padding:17px;border-radius:17px;background:linear-gradient(145deg,rgba(9,18,34,.9),rgba(17,30,51,.82));border-color:rgba(160,184,226,.12)}
+.metric-card:hover{border-color:rgba(137,167,255,.34);background:linear-gradient(145deg,rgba(17,31,53,.98),rgba(19,36,57,.9))}
+.metric-symbol{width:33px;height:33px;border-radius:11px}
+.metric-name{font-size:9px;letter-spacing:1.5px}
+.metric-value{font-size:30px;margin-top:13px}
+.metric-foot{font-size:10px;color:#8999b5}
+.progress-track{height:6px;background:#273550}
+.info-card{padding:26px 27px;border-radius:22px}
+.card-heading h2{font-size:21px;letter-spacing:-.7px}
+.card-icon{width:40px;height:40px;border-radius:13px;background:rgba(137,167,255,.08);border-color:rgba(137,167,255,.2);color:#a8bbff}
+.graph-wrap{height:250px;border-radius:16px;background:linear-gradient(180deg,rgba(7,14,28,.75),rgba(11,20,36,.45));border-color:rgba(160,184,226,.12)}
+.graph-live{background:rgba(8,16,30,.75)}
+.details-grid{gap:18px;margin-top:18px}
+.detail-line{padding:13px 0;font-size:12px}
+.quality-grid div{padding:13px;border-radius:13px;background:rgba(7,15,29,.6)}
+.quality-grid span{font-size:10px}
+.quality-grid b{font-size:13px}
+.latest-card,.history-section{margin-top:18px}
+.summary-main strong{font-size:42px}
+.small-button{padding:10px 14px;border-radius:11px}
+.history-row{padding:15px 16px;border-radius:15px;background:rgba(7,15,29,.56)}
+.history-row:hover{background:rgba(17,31,52,.85)}
+.history-stat b{font-size:15px}
+.history-pagination{margin-top:20px;padding-top:18px}
+.page-button{min-height:39px;padding:0 15px;border-radius:11px;background:#121f35;border-color:rgba(158,180,225,.18)}
+.about{margin:30px 5px 38px;gap:15px}
+.about p{font-size:11px;line-height:1.9}
+footer{max-width:1320px;padding-top:24px}
+@media(max-width:760px){main{width:calc(100% - 32px)}.intro{text-align:left;padding:52px 2px 28px}.intro h1{font-size:clamp(40px,8vw,56px)}.test-panel{padding:23px 20px 20px}.info-card{padding:22px}.graph-wrap{height:215px}}
+@media(max-width:620px){.topbar{height:72px;padding:0 16px}.brand-mark{width:40px;height:40px}.intro{padding:42px 1px 25px}.intro h1{font-size:clamp(37px,10vw,49px);letter-spacing:-2.5px}.intro p{font-size:13px}.test-panel{padding:19px 14px 16px;border-radius:22px}.test-tools{gap:8px}.gauge-wrap{height:185px;width:310px}.gauge-reading{top:88px}.speed-value{font-size:60px}.metric-card{min-height:108px;padding:13px}.metric-value{font-size:26px}.info-card,.details-grid .info-card{padding:19px;border-radius:18px}.graph-wrap{height:190px}.history-row{padding:12px}.about{margin:24px 2px 30px}footer{padding:18px 16px 23px}}
