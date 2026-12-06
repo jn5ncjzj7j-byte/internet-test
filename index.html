@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#080d18">
+  <meta name="theme-color" content="#0b1420">
   <meta name="description" content="A free browser-based internet speed test with history, live graph, quality ratings and shareable results.">
   <title>Internet Test — Check your connection</title>
   <link rel="preconnect" href="https://speed.cloudflare.com">
@@ -14,14 +14,16 @@
   <div class="ambient ambient-two"></div>
   <header class="topbar">
     <a class="brand" href="#" aria-label="Internet Test home">
-      <span class="brand-mark"><span></span><span></span><span></span></span>
-      <span>internet<span class="brand-light">test</span></span>
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 40 40" role="img"><path d="M7 25.5a13 13 0 0 1 26 0" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/><path d="M12 25.5a8 8 0 0 1 16 0" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/><path d="M17 25.5a3 3 0 0 1 6 0" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/><circle cx="20" cy="30.5" r="2.4" fill="#c9f36a"/></svg>
+      </span>
+      <span class="brand-name">internet<span>test</span></span>
     </a>
-    <div class="top-actions"><span class="live-dot"></span><span class="top-label">BROWSER SPEED TEST</span></div>
+    <div class="top-actions"><span class="live-dot"></span><span class="top-label">TEST ENGINE ONLINE</span></div>
   </header>
   <main>
     <section class="intro">
-      <div class="eyebrow">YOUR CONNECTION, MEASURED</div>
+      <div class="eyebrow">A CLEARER PICTURE OF YOUR CONNECTION</div>
       <h1>How fast is your <span>internet?</span></h1>
       <p>Measure speed, latency and stability, then track how your connection performs over time.</p>
     </section>
@@ -43,20 +45,21 @@
       <div class="main-test">
         <div class="gauge-wrap">
           <svg class="gauge" viewBox="0 0 300 190" role="img" aria-label="Speed meter">
+            <defs><linearGradient id="gaugeGradient" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#c9f36a"/><stop offset="100%" stop-color="#6cf2df"/></linearGradient></defs>
             <path class="gauge-track" d="M 35 160 A 115 115 0 0 1 265 160"></path>
             <path class="gauge-progress" id="gaugeProgress" d="M 35 160 A 115 115 0 0 1 265 160"></path>
             <circle class="gauge-cap" id="gaugeCap" cx="35" cy="160" r="5"></circle>
           </svg>
           <div class="gauge-reading"><div class="speed-value" id="speedValue">—</div><div class="speed-unit" id="speedUnit">Mbps</div><div class="speed-caption" id="speedCaption">YOUR SPEED</div></div>
         </div>
-        <div class="test-buttons"><button class="start-button" id="startButton" type="button"><span class="button-icon">▶</span><span id="buttonText">GO</span></button><button class="stop-button" id="stopButton" type="button" hidden>STOP TEST</button></div>
+        <div class="test-buttons"><button class="start-button" id="startButton" type="button"><span class="button-label" id="buttonText">START TEST</span><span class="button-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12h13M12 5l7 7-7 7"/></svg></span></button><button class="stop-button" id="stopButton" type="button" hidden><span class="stop-square"></span> Stop test</button></div>
         <div class="phase-label" id="phaseLabel">Press GO to begin</div>
       </div>
       <div class="metrics">
-        <article class="metric-card"><div class="metric-top"><span class="metric-symbol ping-symbol">↗</span><span class="metric-name">PING</span></div><div class="metric-value" id="pingValue">— <small>ms</small></div><div class="metric-foot">Response time</div></article>
-        <article class="metric-card"><div class="metric-top"><span class="metric-symbol jitter-symbol">〰</span><span class="metric-name">JITTER</span></div><div class="metric-value" id="jitterValue">— <small>ms</small></div><div class="metric-foot">Connection variation</div></article>
-        <article class="metric-card"><div class="metric-top"><span class="metric-symbol down-symbol">↓</span><span class="metric-name">DOWNLOAD</span></div><div class="metric-value" id="downloadValue">— <small>Mbps</small></div><div class="metric-foot">Getting data</div></article>
-        <article class="metric-card"><div class="metric-top"><span class="metric-symbol up-symbol">↑</span><span class="metric-name">UPLOAD</span></div><div class="metric-value" id="uploadValue">— <small>Mbps</small></div><div class="metric-foot">Sending data</div></article>
+        <article class="metric-card"><div class="metric-top"><span class="metric-symbol ping-symbol"><svg viewBox="0 0 24 24"><path d="M4 17.5 9 12l3.5 3.5L20 7"/><path d="M14 7h6v6"/></svg></span><span class="metric-name">PING</span></div><div class="metric-value" id="pingValue">— <small>ms</small></div><div class="metric-foot">Response time</div></article>
+        <article class="metric-card"><div class="metric-top"><span class="metric-symbol jitter-symbol"><svg viewBox="0 0 24 24"><path d="M3 12c2.2-7 4.8 7 7 0s4.8-7 7 0 4.8 7 7 0"/></svg></span><span class="metric-name">JITTER</span></div><div class="metric-value" id="jitterValue">— <small>ms</small></div><div class="metric-foot">Connection variation</div></article>
+        <article class="metric-card"><div class="metric-top"><span class="metric-symbol down-symbol"><svg viewBox="0 0 24 24"><path d="M12 3v14m-6-6 6 6 6-6"/><path d="M5 21h14"/></svg></span><span class="metric-name">DOWNLOAD</span></div><div class="metric-value" id="downloadValue">— <small>Mbps</small></div><div class="metric-foot">Getting data</div></article>
+        <article class="metric-card"><div class="metric-top"><span class="metric-symbol up-symbol"><svg viewBox="0 0 24 24"><path d="M12 21V7m-6 6 6-6 6 6"/><path d="M5 3h14"/></svg></span><span class="metric-name">UPLOAD</span></div><div class="metric-value" id="uploadValue">— <small>Mbps</small></div><div class="metric-foot">Sending data</div></article>
       </div>
       <div class="progress-row"><div class="progress-track"><div id="progressBar"></div></div><span id="progressText">0%</span></div>
     </section>
@@ -67,14 +70,14 @@
     </section>
     <section class="details-grid">
       <article class="info-card">
-        <div class="card-heading"><div><div class="section-kicker">TEST DETAILS</div><h2>Connection info</h2></div><span class="card-icon">⌁</span></div>
+        <div class="card-heading"><div><div class="section-kicker">TEST DETAILS</div><h2>Connection info</h2></div><span class="card-icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.5 2"/></svg></span></div>
         <div class="detail-line"><span>Connection type</span><strong id="connectionType">Detecting…</strong></div>
         <div class="detail-line"><span>Effective network</span><strong id="effectiveType">—</strong></div>
         <div class="detail-line"><span>Data saver</span><strong id="saveData">—</strong></div>
         <div class="detail-line"><span>Test location</span><strong>Cloudflare network</strong></div>
       </article>
       <article class="info-card quality-card">
-        <div class="card-heading"><div><div class="section-kicker">CONNECTION HEALTH</div><h2>Quality rating</h2></div><span class="card-icon">✦</span></div>
+        <div class="card-heading"><div><div class="section-kicker">CONNECTION HEALTH</div><h2>Quality rating</h2></div><span class="card-icon"><svg viewBox="0 0 24 24"><path d="m12 2 2.4 7.6L22 12l-7.6 2.4L12 22l-2.4-7.6L2 12l7.6-2.4L12 2Z"/></svg></span></div>
         <div class="quality-rating" id="qualityRating">Not tested</div>
         <p class="quality-description" id="qualityDescription">Run a speed test to see how your connection may handle everyday activities.</p>
         <div class="quality-grid"><div><span>Gaming</span><b id="gamingRating">—</b></div><div><span>Video calls</span><b id="callsRating">—</b></div><div><span>Streaming</span><b id="streamingRating">—</b></div></div>
@@ -95,7 +98,7 @@
       <div class="history-empty" id="historyEmpty">Completed tests on this browser will be saved here automatically.</div>
       <div class="history-list" id="historyList"></div>
     </section>
-    <section class="about"><div class="about-icon">i</div><div><strong>About this test</strong><p>This test uses Cloudflare's public speed-test service. Results depend on your device, Wi-Fi signal, network traffic and distance to the test server. The graph shows samples measured during this test. History is stored locally in this browser. For the most accurate result, pause large downloads and stay near your router.</p></div></section>
+    <section class="about"><div class="about-icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/></svg></div><div><strong>About this test</strong><p>This test uses Cloudflare's public speed-test service. Results depend on your device, Wi-Fi signal, network traffic and distance to the test server. The graph shows samples measured during this test. History is stored locally in this browser. For the most accurate result, pause large downloads and stay near your router.</p></div></section>
   </main>
   <footer><span>INTERNET TEST</span><span>Free · No account · Runs in your browser</span></footer>
   <script src="app.js"></script>
