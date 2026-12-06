@@ -11,8 +11,8 @@ A free, responsive browser-based internet speed test. No account, app install, o
 - Stop/cancel control for an in-progress test
 - Two speed display choices: bits (Mbps) and bytes (MB/s)
 - Connection-quality estimates for gaming, video calls, and streaming
-- Automatic local results history with up to 50 saved tests
-- Export history as CSV
+- Unlimited local results history stored in IndexedDB, with 20 results per page
+- Export the currently displayed history page as CSV
 - Shareable result cards through the device share sheet, plus PNG image export
 - Connection information when the browser exposes it
 - Responsive layout for phones, tablets, and desktops
@@ -20,7 +20,11 @@ A free, responsive browser-based internet speed test. No account, app install, o
 
 ## Results history and privacy
 
-Test history is stored in the browser's local storage on the current device. It is not uploaded to this project or synced between devices. Clearing browser site data or using a private browsing session may remove saved results. The share card is generated locally from the selected result. CSV export is also generated locally.
+Test history is stored in IndexedDB on the current device, not uploaded to this project or synced between devices. The interface loads 20 records at a time using a database cursor, so it does not render the entire archive at once. Existing history from the previous local-storage format is migrated the first time the database opens. Clearing browser site data or using a private browsing session may remove saved results. Share cards and CSV exports are generated locally. CSV export includes the currently displayed page.
+
+## History pagination
+
+History has no fixed 50-result cap. The interface loads 20 records per page and provides first, previous, next, and last-page controls. Only the current page is rendered and exported, reducing memory use even when the archive grows very large.
 
 ## Test profiles
 
