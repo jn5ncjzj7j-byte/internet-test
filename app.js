@@ -2,8 +2,20 @@ const $ = id => document.getElementById(id);
 const downloadEndpoint = "https://speed.cloudflare.com/__down";
 const uploadEndpoint = "https://speed.cloudflare.com/__up";
 const circumference = 361.3;
+const historyKey = "internet-test-history-v2";
+const maxHistory = 30;
 let running = false;
 let activeController = null;
+let currentResult = null;
+let graphSamples = [];
+let graphFrame = 0;
+let selectedUnit = "Mbps";
+
+function formatMbps(value, unit = selectedUnit) {
+  if (!Number.isFinite(value)) return "—";
+  const converted = unit === "MB/s" ? value / 8 : unit === "Kbps" ? value * 1000 : unit === "KB/s" ? value * 125 : value;
+  return converted < 10 ? converted.toFixed(2) : converted < 100 ? converted.toFixed(1) : Math.round(converted).toString();
+}
 
 function setProgress(value, label) {
   const safe = Math.max(0, Math.min(100, value));
@@ -22,7 +34,8 @@ function setGauge(value) {
 }
 
 function showSpeed(value) {
-  $("speedValue").textContent = value == null ? "—" : value < 10 ? value.toFixed(2) : value < 100 ? value.toFixed(1) : Math.round(value).toString();
+  $("speedValue").textContent = value == null ? "—" : formatMbps(value);
+  $("speedUnit").textContent = selectedUnit;
   setGauge(value || 0);
 }
 
@@ -33,17 +46,13 @@ function getNetworkInfo() {
   $("saveData").textContent = net ? (net.saveData ? "On" : "Off") : "Not available";
 }
 
-function formatMbps(bytes, milliseconds) {
+function formatBytesPerSecond(bytes, milliseconds) {
   return bytes * 8 / (milliseconds / 1000) / 1000000;
 }
 
 async function latencySample(signal) {
   const start = performance.now();
-  const response = await fetch(downloadEndpoint + "?bytes=0&cache=" + Math.random(), {
-    method: "GET",
-    cache: "no-store",
-    signal
-  });
+  const response = await fetch(downloadEndpoint + "?bytes=0&cache=" + Math.random(), { method: "GET", cache: "no-store", signal });
   if (!response.ok) throw new Error("Latency request failed");
   await response.arrayBuffer();
   return performance.now() - start;
@@ -64,15 +73,80 @@ async function measureLatency(signal) {
   return { ping, jitter };
 }
 
+function addGraphSample(kind, speed) {
+  graphSamples.push({ kind, speed, time: Date.now() });
+  if (graphSamples.length > 70) graphSamples.shift();
+  $("graphEmpty").hidden = graphSamples.length > 0;
+  $("graphState").textContent = "LIVE";
+  $("graphState").classList.add("active");
+  drawGraph();
+}
+
+function drawGraph() {
+  const canvas = $("speedGraph");
+  const rect = canvas.getBoundingClientRect();
+  if (!rect.width || !rect.height) return;
+  const ratio = Math.min(window.devicePixelRatio || 1, 2);
+  const width = Math.round(rect.width * ratio);
+  const height = Math.round(rect.height * ratio);
+  if (canvas.width !== width || canvas.height !== height) {
+    canvas.width = width;
+    canvas.height = height;
+  }
+  const ctx = canvas.getContext("2d");
+  ctx.clearRect(0, 0, width, height);
+  const left = 42 * ratio;
+  const right = 12 * ratio;
+  const top = 12 * ratio;
+  const bottom = 25 * ratio;
+  const plotWidth = width - left - right;
+  const plotHeight = height - top - bottom;
+  const max = Math.max(10, ...graphSamples.map(sample => sample.speed)) * 1.15;
+  ctx.font = 10 * ratio + "px DM Sans, sans-serif";
+  ctx.textAlign = "right";
+  ctx.textBaseline = "middle";
+  for (let i = 0; i <= 4; i++) {
+    const y = top + plotHeight * i / 4;
+    ctx.strokeStyle = "rgba(145,165,190,.14)";
+    ctx.lineWidth = ratio;
+    ctx.beginPath();
+    ctx.moveTo(left, y);
+    ctx.lineTo(width - right, y);
+    ctx.stroke();
+    ctx.fillStyle = "#718199";
+    ctx.fillText(formatMbps(max * (1 - i / 4)), left - 8 * ratio, y);
+  }
+  const drawLine = (kind, stroke) => {
+    const points = graphSamples.map((sample, index) => ({ sample, x: left + (graphSamples.length < 2 ? .5 : index / (graphSamples.length - 1)) * plotWidth })).filter(point => point.sample.kind === kind);
+    if (!points.length) return;
+    ctx.beginPath();
+    points.forEach((point, index) => {
+      const y = top + plotHeight * (1 - point.sample.speed / max);
+      if (index === 0) ctx.moveTo(point.x, y);
+      else ctx.lineTo(point.x, y);
+    });
+    ctx.strokeStyle = stroke;
+    ctx.lineWidth = 2.4 * ratio;
+    ctx.lineJoin = "round";
+    ctx.lineCap = "round";
+    ctx.stroke();
+    const last = points[points.length - 1];
+    ctx.beginPath();
+    ctx.arc(last.x, top + plotHeight * (1 - last.sample.speed / max), 3.5 * ratio, 0, Math.PI * 2);
+    ctx.fillStyle = stroke;
+    ctx.fill();
+  };
+  drawLine("download", "#53e0d0");
+  drawLine("upload", "#7da0ff");
+}
+
 async function downloadSample(bytes, signal) {
   const start = performance.now();
-  const response = await fetch(downloadEndpoint + "?bytes=" + bytes + "&cache=" + Math.random(), {
-    cache: "no-store",
-    signal
-  });
+  const response = await fetch(downloadEndpoint + "?bytes=" + bytes + "&cache=" + Math.random(), { cache: "no-store", signal });
   if (!response.ok) throw new Error("Download test failed (" + response.status + ")");
   const data = await response.arrayBuffer();
-  return { speed: formatMbps(data.byteLength, performance.now() - start), bytes: data.byteLength };
+  const elapsed = performance.now() - start;
+  return { speed: formatBytesPerSecond(data.byteLength, elapsed), bytes: data.byteLength };
 }
 
 async function measureDownload(signal) {
@@ -82,27 +156,22 @@ async function measureDownload(signal) {
   for (let i = 0; i < sizes.length; i++) {
     const result = await downloadSample(sizes[i], signal);
     totalBytes += result.bytes;
-    const elapsed = performance.now() - start;
-    const speed = formatMbps(totalBytes, elapsed);
+    const speed = formatBytesPerSecond(totalBytes, performance.now() - start);
     showSpeed(speed);
-    $("downloadValue").innerHTML = speed.toFixed(1) + " <small>Mbps</small>";
+    $("downloadValue").innerHTML = formatMbps(speed) + " <small>" + selectedUnit + "</small>";
+    addGraphSample("download", result.speed);
     setProgress(20 + (i + 1) / sizes.length * 35, "Testing download speed…");
   }
-  return formatMbps(totalBytes, performance.now() - start);
+  return formatBytesPerSecond(totalBytes, performance.now() - start);
 }
 
 async function uploadSample(bytes, signal) {
   const payload = new Blob([new Uint8Array(bytes)]);
   const start = performance.now();
-  const response = await fetch(uploadEndpoint + "?cache=" + Math.random(), {
-    method: "POST",
-    body: payload,
-    cache: "no-store",
-    signal
-  });
+  const response = await fetch(uploadEndpoint + "?cache=" + Math.random(), { method: "POST", body: payload, cache: "no-store", signal });
   if (!response.ok) throw new Error("Upload test failed (" + response.status + ")");
   await response.text();
-  return { speed: formatMbps(bytes, performance.now() - start), bytes };
+  return { speed: formatBytesPerSecond(bytes, performance.now() - start), bytes };
 }
 
 async function measureUpload(signal) {
@@ -112,34 +181,217 @@ async function measureUpload(signal) {
   for (let i = 0; i < sizes.length; i++) {
     const result = await uploadSample(sizes[i], signal);
     totalBytes += result.bytes;
-    const speed = formatMbps(totalBytes, performance.now() - start);
-    $("uploadValue").innerHTML = speed.toFixed(1) + " <small>Mbps</small>";
+    const speed = formatBytesPerSecond(totalBytes, performance.now() - start);
+    $("uploadValue").innerHTML = formatMbps(speed) + " <small>" + selectedUnit + "</small>";
     showSpeed(speed);
+    addGraphSample("upload", result.speed);
     setProgress(55 + (i + 1) / sizes.length * 40, "Testing upload speed…");
   }
-  return formatMbps(totalBytes, performance.now() - start);
+  return formatBytesPerSecond(totalBytes, performance.now() - start);
 }
 
-function finishSummary(download, upload, ping) {
+function rateQuality(download, upload, ping, jitter) {
+  const overall = ping <= 30 && jitter <= 10 && download >= 25 && upload >= 5 ? ["Excellent", "good"] :
+    ping <= 60 && jitter <= 20 && download >= 10 && upload >= 2 ? ["Good", "good"] :
+    ping <= 100 && jitter <= 35 && download >= 3 ? ["Fair", "fair"] : ["Needs improvement", "poor"];
+  const gaming = ping <= 30 && jitter <= 10 ? "Excellent" : ping <= 60 && jitter <= 20 ? "Good" : ping <= 100 ? "Fair" : "Weak";
+  const calls = upload >= 5 && download >= 10 && ping <= 100 && jitter <= 30 ? "Good" : upload >= 2 && download >= 3 ? "Fair" : "Weak";
+  const streaming = download >= 25 ? "4K ready" : download >= 10 ? "HD ready" : download >= 5 ? "Basic HD" : "Limited";
+  return { overall: overall[0], className: overall[1], gaming, calls, streaming };
+}
+
+function renderQuality(result) {
+  const quality = rateQuality(result.download, result.upload, result.ping, result.jitter);
+  const rating = $("qualityRating");
+  rating.textContent = quality.overall;
+  rating.className = "quality-rating " + quality.className;
+  $("qualityDescription").textContent = quality.overall === "Excellent" ? "Low latency and strong bandwidth should handle demanding everyday activities well." : quality.overall === "Good" ? "Your connection should handle most everyday activities comfortably." : quality.overall === "Fair" ? "Most basic tasks should work, but busy networks or demanding apps may struggle." : "High latency or limited bandwidth may affect calls, gaming and streaming.";
+  $("gamingRating").textContent = quality.gaming;
+  $("callsRating").textContent = quality.calls;
+  $("streamingRating").textContent = quality.streaming;
+}
+
+function readHistory() {
+  try {
+    const data = JSON.parse(localStorage.getItem(historyKey) || "[]");
+    return Array.isArray(data) ? data : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveHistory(result) {
+  const history = [result, ...readHistory()].slice(0, maxHistory);
+  try {
+    localStorage.setItem(historyKey, JSON.stringify(history));
+  } catch {
+    $("historyEmpty").textContent = "Browser storage is full. This result is still available until you leave this page.";
+  }
+  renderHistory();
+}
+
+function resultCardCanvas(result) {
+  const canvas = document.createElement("canvas");
+  canvas.width = 1200;
+  canvas.height = 720;
+  const ctx = canvas.getContext("2d");
+  const gradient = ctx.createLinearGradient(0, 0, 1200, 720);
+  gradient.addColorStop(0, "#101e31");
+  gradient.addColorStop(1, "#08101d");
+  ctx.fillStyle = gradient;
+  ctx.fillRect(0, 0, 1200, 720);
+  ctx.strokeStyle = "#294055";
+  ctx.lineWidth = 3;
+  ctx.strokeRect(28, 28, 1144, 664);
+  ctx.fillStyle = "#53e0d0";
+  ctx.font = "700 28px Arial";
+  ctx.fillText("INTERNET TEST", 80, 100);
+  ctx.fillStyle = "#f4f7fc";
+  ctx.font = "600 58px Arial";
+  ctx.fillText("Your connection results", 80, 190);
+  ctx.fillStyle = "#53e0d0";
+  ctx.font = "700 100px Arial";
+  ctx.fillText(formatMbps(result.download, "Mbps"), 80, 350);
+  ctx.fillStyle = "#a9b8cc";
+  ctx.font = "28px Arial";
+  ctx.fillText("Mbps DOWNLOAD", 84, 400);
+  const stats = [["UPLOAD", formatMbps(result.upload, "Mbps") + " Mbps"], ["PING", result.ping.toFixed(0) + " ms"], ["JITTER", result.jitter.toFixed(1) + " ms"]];
+  stats.forEach((item, index) => {
+    const x = 80 + index * 350;
+    ctx.fillStyle = "#8194ad";
+    ctx.font = "700 22px Arial";
+    ctx.fillText(item[0], x, 510);
+    ctx.fillStyle = "#f4f7fc";
+    ctx.font = "600 38px Arial";
+    ctx.fillText(item[1], x, 565);
+  });
+  const quality = rateQuality(result.download, result.upload, result.ping, result.jitter);
+  ctx.fillStyle = "#53e0d0";
+  ctx.font = "600 30px Arial";
+  ctx.fillText("Connection quality: " + quality.overall, 80, 635);
+  ctx.fillStyle = "#75869e";
+  ctx.font = "20px Arial";
+  ctx.fillText(new Date(result.date).toLocaleString(), 80, 665);
+  return canvas;
+}
+
+async function shareResult(result) {
+  const canvas = resultCardCanvas(result);
+  const text = "My internet test: " + formatMbps(result.download, "Mbps") + " Mbps down, " + formatMbps(result.upload, "Mbps") + " Mbps up, " + result.ping.toFixed(0) + " ms ping. Tested with Internet Test.";
+  if (navigator.share && canvas.toBlob) {
+    const blob = await new Promise(resolve => canvas.toBlob(resolve, "image/png"));
+    if (blob && typeof File !== "undefined") {
+      const file = new File([blob], "internet-test-result.png", { type: "image/png" });
+      if (!navigator.canShare || navigator.canShare({ files: [file] })) {
+        await navigator.share({ title: "My internet test result", text, files: [file] });
+        return;
+      }
+    }
+    await navigator.share({ title: "My internet test result", text });
+    return;
+  }
+  if (navigator.clipboard?.writeText) {
+    await navigator.clipboard.writeText(text);
+    $("shareButton").textContent = "Copied!";
+    setTimeout(() => $("shareButton").textContent = "Share card", 1800);
+  } else {
+    window.prompt("Copy your result:", text);
+  }
+}
+
+function downloadResultCard(result) {
+  resultCardCanvas(result).toBlob(blob => {
+    if (!blob) return;
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "internet-test-result.png";
+    link.click();
+    URL.revokeObjectURL(url);
+  }, "image/png");
+}
+
+function showSummary(result) {
   $("summaryEmpty").hidden = true;
   $("summaryResult").hidden = false;
-  $("summaryDownload").textContent = download.toFixed(1);
-  $("summaryUpload").textContent = upload.toFixed(1);
-  $("summaryPing").textContent = ping.toFixed(0);
-  $("summaryDate").textContent = new Date().toLocaleString();
+  $("summaryDownload").textContent = formatMbps(result.download);
+  $("summaryDownloadUnit").textContent = selectedUnit + " download";
+  $("summaryUpload").textContent = formatMbps(result.upload) + " " + selectedUnit;
+  $("summaryPing").textContent = result.ping.toFixed(0);
+  $("summaryJitter").textContent = result.jitter.toFixed(1);
+  $("summaryDate").textContent = new Date(result.date).toLocaleString();
+  $("shareButton").disabled = false;
+  $("downloadCardButton").disabled = false;
+}
+
+function renderHistory() {
+  const history = readHistory();
+  $("historyCount").textContent = history.length + " saved";
+  $("historyEmpty").hidden = history.length > 0;
+  $("historyList").replaceChildren();
+  history.forEach((result, index) => {
+    const row = document.createElement("div");
+    row.className = "history-row";
+    const date = document.createElement("div");
+    date.className = "history-date";
+    date.textContent = new Date(result.date).toLocaleDateString();
+    const time = document.createElement("small");
+    time.textContent = new Date(result.date).toLocaleTimeString();
+    date.append(time);
+    row.append(date);
+    [["DOWNLOAD", result.download], ["UPLOAD", result.upload], ["PING", result.ping]].forEach(([label, value]) => {
+      const stat = document.createElement("div");
+      stat.className = "history-stat";
+      const name = document.createElement("span");
+      name.textContent = label;
+      const number = document.createElement("b");
+      number.textContent = label === "PING" ? value.toFixed(0) + " ms" : formatMbps(value) + " " + selectedUnit;
+      stat.append(name, number);
+      row.append(stat);
+    });
+    const share = document.createElement("button");
+    share.className = "history-share";
+    share.type = "button";
+    share.textContent = "Share";
+    share.addEventListener("click", () => shareResult(result).catch(() => {}));
+    share.setAttribute("aria-label", "Share result from " + new Date(result.date).toLocaleString());
+    row.append(share);
+    row.dataset.index = String(index);
+    $("historyList").append(row);
+  });
+}
+
+function refreshDisplayedUnits() {
+  $("speedUnit").textContent = selectedUnit;
+  $("graphUnit").textContent = selectedUnit;
+  if (currentResult) {
+    $("downloadValue").innerHTML = formatMbps(currentResult.download) + " <small>" + selectedUnit + "</small>";
+    $("uploadValue").innerHTML = formatMbps(currentResult.upload) + " <small>" + selectedUnit + "</small>";
+    $("summaryDownload").textContent = formatMbps(currentResult.download);
+    $("summaryDownloadUnit").textContent = selectedUnit + " download";
+    $("summaryUpload").textContent = formatMbps(currentResult.upload) + " " + selectedUnit;
+    showSpeed(currentResult.download);
+  }
+  renderHistory();
+  drawGraph();
 }
 
 async function startTest() {
   if (running) return;
   running = true;
+  graphSamples = [];
+  drawGraph();
+  $("graphEmpty").hidden = false;
+  $("graphState").textContent = "LIVE";
+  $("graphState").classList.add("active");
   activeController = new AbortController();
   const { signal } = activeController;
   $("startButton").disabled = true;
   $("buttonText").textContent = "TESTING";
   $("status").textContent = "Testing your connection…";
   $("speedCaption").textContent = "LIVE SPEED";
-  $("downloadValue").innerHTML = "— <small>Mbps</small>";
-  $("uploadValue").innerHTML = "— <small>Mbps</small>";
+  $("downloadValue").innerHTML = "— <small>" + selectedUnit + "</small>";
+  $("uploadValue").innerHTML = "— <small>" + selectedUnit + "</small>";
   $("pingValue").innerHTML = "— <small>ms</small>";
   $("jitterValue").innerHTML = "— <small>ms</small>";
   showSpeed(0);
@@ -148,11 +400,17 @@ async function startTest() {
     const latency = await measureLatency(signal);
     const download = await measureDownload(signal);
     const upload = await measureUpload(signal);
+    const result = { download, upload, ping: latency.ping, jitter: latency.jitter, date: new Date().toISOString() };
+    currentResult = result;
     showSpeed(download);
+    $("downloadValue").innerHTML = formatMbps(download) + " <small>" + selectedUnit + "</small>";
+    $("uploadValue").innerHTML = formatMbps(upload) + " <small>" + selectedUnit + "</small>";
     setProgress(100, "Test completed");
     $("status").textContent = "Your speed test is complete";
     $("speedCaption").textContent = "DOWNLOAD SPEED";
-    finishSummary(download, upload, latency.ping);
+    showSummary(result);
+    renderQuality(result);
+    saveHistory(result);
   } catch (error) {
     if (error.name === "AbortError") {
       $("status").textContent = "Test cancelled";
@@ -168,9 +426,26 @@ async function startTest() {
     activeController = null;
     $("startButton").disabled = false;
     $("buttonText").textContent = "RETEST";
+    $("graphState").textContent = "COMPLETE";
   }
 }
 
 $("startButton").addEventListener("click", startTest);
+$("unitSelect").addEventListener("change", event => {
+  selectedUnit = event.target.value;
+  refreshDisplayedUnits();
+});
+$("shareButton").addEventListener("click", () => currentResult && shareResult(currentResult).catch(error => {
+  if (error.name !== "AbortError") $("shareButton").textContent = "Share unavailable";
+}));
+$("downloadCardButton").addEventListener("click", () => currentResult && downloadResultCard(currentResult));
+$("clearHistoryButton").addEventListener("click", () => {
+  if (!readHistory().length) return;
+  if (!window.confirm("Clear all saved test results from this browser?")) return;
+  localStorage.removeItem(historyKey);
+  renderHistory();
+});
 getNetworkInfo();
+renderHistory();
 if (navigator.connection) navigator.connection.addEventListener("change", getNetworkInfo);
+window.addEventListener("resize", drawGraph);
