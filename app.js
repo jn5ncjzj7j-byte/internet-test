@@ -198,7 +198,6 @@ async function measureDownload(signal, sizes) {
       showSpeed(speed);
       $("downloadValue").innerHTML = formatMbps(speed) + " <small>" + selectedUnit + "</small>";
       addGraphSample("download", speed);
-      const overall = toMbps(totalBytes + received, totalElapsed + Math.max(1, performance.now() - sampleStarted));
       $("phaseLabel").textContent = "Downloading · " + formatMbps(speed) + " " + selectedUnit;
     });
     totalBytes += result.bytes;
@@ -208,8 +207,6 @@ async function measureDownload(signal, sizes) {
   }
   return toMbps(totalBytes, totalElapsed);
 }
-
-let sampleStarted = 0;
 
 function uploadSample(bytes, signal, onProgress) {
   return new Promise((resolve, reject) => {
