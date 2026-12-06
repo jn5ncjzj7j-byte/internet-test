@@ -9,7 +9,7 @@ A free, responsive browser-based internet speed test. No account, app install, o
 - Live download and upload graph fed by streaming download chunks and upload progress events
 - Quick, Standard, and Precision test profiles with different sample sizes
 - Stop/cancel control for an in-progress test
-- Speed display units: Mbps, MB/s, Kbps, and KB/s
+- Two speed display choices: bits (Mbps) and bytes (MB/s)
 - Connection-quality estimates for gaming, video calls, and streaming
 - Automatic local results history with up to 50 saved tests
 - Export history as CSV
@@ -30,7 +30,7 @@ Test history is stored in the browser's local storage on the current device. It 
 
 ## Speed units
 
-All measurements are calculated internally in megabits per second (Mbps). The display selector converts the same result into Mbps, megabytes per second (MB/s), kilobits per second (Kbps), or kilobytes per second (KB/s). One byte contains eight bits, so MB/s is one eighth of Mbps.
+All measurements are calculated internally in megabits per second (Mbps). The display selector has only two choices: bits per second (shown as Mbps) and bytes per second (shown as MB/s). One byte contains eight bits, so MB/s is one eighth of Mbps.
 
 ## Run locally
 
