@@ -8,6 +8,8 @@ const historyStore = "results";
 const historyPageSize = 20;
 let historyPage = 1;
 let historyTotal = 0;
+let historyAnchors = [null];
+let historyDirection = "next";
 let historyDbPromise = null;
 const profiles = {
   quick: { latency: 7, downloads: [1000000, 3000000], uploads: [1000000] },
@@ -348,6 +350,8 @@ async function addHistoryResult(result) {
     transaction.onabort = () => reject(transaction.error || new Error("Saving result interrupted"));
   });
   historyPage = 1;
+  historyAnchors = [null];
+  historyDirection = "next";
   await renderHistory();
 }
 
@@ -362,6 +366,8 @@ async function clearHistory() {
     transaction.onabort = () => reject(transaction.error || new Error("Clearing history interrupted"));
   });
   historyPage = 1;
+  historyAnchors = [null];
+  historyDirection = "next";
   await renderHistory();
 }
 
@@ -372,21 +378,28 @@ async function renderHistory() {
   historyTotal = await requestResult(countTransaction.objectStore(historyStore).count());
   const totalPages = Math.max(1, Math.ceil(historyTotal / historyPageSize));
   historyPage = Math.min(Math.max(1, historyPage), totalPages);
-  const offset = (historyPage - 1) * historyPageSize;
   const entries = [];
   const pageTransaction = db.transaction(historyStore, "readonly");
   await new Promise((resolve, reject) => {
-    let skipped = 0;
-    const request = pageTransaction.objectStore(historyStore).index("date").openCursor(null, "prev");
+    const store = pageTransaction.objectStore(historyStore);
+    const anchor = historyAnchors[historyPage] ?? null;
+    const range = anchor === null ? null : historyDirection === "prev" ? IDBKeyRange.lowerBound(anchor, true) : IDBKeyRange.upperBound(anchor, true);
+    const direction = historyDirection === "prev" ? "next" : "prev";
+    const request = store.openCursor(range, direction);
     request.onsuccess = () => {
       const cursor = request.result;
-      if (!cursor || entries.length >= historyPageSize) { resolve(); return; }
-      if (skipped < offset) skipped++;
-      else entries.push(cursor.value);
+      if (!cursor || entries.length >= historyPageSize) {
+        if (historyDirection === "prev") entries.reverse();
+        resolve();
+        return;
+      }
+      entries.push({ ...cursor.value, id: cursor.primaryKey });
       cursor.continue();
     };
     request.onerror = () => reject(request.error || new Error("Could not load history page"));
   });
+  if (historyPage === 1) historyAnchors[1] = null;
+  if (historyPage > 1 && entries.length) historyAnchors[historyPage] = historyAnchors[historyPage] ?? entries[0].id;
   lastHistory = entries;
   $("historyCount").textContent = historyTotal.toLocaleString() + " saved";
   $("historyPageLabel").textContent = "Page " + historyPage.toLocaleString() + " of " + totalPages.toLocaleString();
@@ -425,7 +438,6 @@ async function renderHistory() {
   $("historyFirst").disabled = historyPage <= 1;
   $("historyPrev").disabled = historyPage <= 1;
   $("historyNext").disabled = historyPage >= totalPages;
-  $("historyLast").disabled = historyPage >= totalPages;
   $("exportHistoryButton").disabled = entries.length === 0;
 }
 function resultCardCanvas(result) {
@@ -659,14 +671,20 @@ $("shareButton").addEventListener("click", () => currentResult && shareResult(cu
 }));
 $("downloadCardButton").addEventListener("click", () => currentResult && downloadResultCard(currentResult));
 $("exportHistoryButton").addEventListener("click", exportHistory);
-$("historyFirst").addEventListener("click", () => { historyPage = 1; renderHistory().catch(() => {}); });
-$("historyPrev").addEventListener("click", () => { historyPage = Math.max(1, historyPage - 1); renderHistory().catch(() => {}); });
-$("historyNext").addEventListener("click", () => { historyPage++; renderHistory().catch(() => {}); });
-$("historyLast").addEventListener("click", async () => {
-  const db = await openHistoryDatabase();
-  const transaction = db.transaction(historyStore, "readonly");
-  const count = await requestResult(transaction.objectStore(historyStore).count());
-  historyPage = Math.max(1, Math.ceil(count / historyPageSize));
+$("historyFirst").addEventListener("click", () => { historyPage = 1; historyDirection = "next"; renderHistory().catch(() => {}); });
+$("historyPrev").addEventListener("click", () => {
+  if (historyPage <= 1) return;
+  historyPage--;
+  historyDirection = "prev";
+  renderHistory().catch(() => {});
+});
+$("historyNext").addEventListener("click", () => {
+  if (historyPage >= Math.ceil(historyTotal / historyPageSize)) return;
+  const oldest = lastHistory[lastHistory.length - 1];
+  if (!oldest) return;
+  historyAnchors[historyPage + 1] = oldest.id;
+  historyPage++;
+  historyDirection = "next";
   renderHistory().catch(() => {});
 });
 $("clearHistoryButton").addEventListener("click", async () => {
