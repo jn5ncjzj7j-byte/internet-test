@@ -29,7 +29,7 @@
       <div class="test-head">
         <div><div class="section-kicker">SPEED TEST</div><div class="test-subtitle" id="status">Ready when you are</div></div>
         <div class="test-tools">
-          <label class="unit-control">DISPLAY UNIT
+          <label class="unit-control">TEST MODE<select id="testMode" aria-label="Test mode"><option value="quick">Quick</option><option value="standard" selected>Standard</option><option value="precision">Precision</option></select></label><label class="unit-control">DISPLAY UNIT
             <select id="unitSelect" aria-label="Speed display unit">
               <option value="Mbps">Mbps</option>
               <option value="MB/s">MB/s</option>
@@ -49,7 +49,7 @@
           </svg>
           <div class="gauge-reading"><div class="speed-value" id="speedValue">—</div><div class="speed-unit" id="speedUnit">Mbps</div><div class="speed-caption" id="speedCaption">YOUR SPEED</div></div>
         </div>
-        <button class="start-button" id="startButton" type="button"><span class="button-icon">▶</span><span id="buttonText">GO</span></button>
+        <div class="test-buttons"><button class="start-button" id="startButton" type="button"><span class="button-icon">▶</span><span id="buttonText">GO</span></button><button class="stop-button" id="stopButton" type="button" hidden>STOP TEST</button></div>
         <div class="phase-label" id="phaseLabel">Press GO to begin</div>
       </div>
       <div class="metrics">
@@ -91,7 +91,7 @@
       </div>
     </section>
     <section class="info-card history-section">
-      <div class="card-heading"><div><div class="section-kicker">YOUR SAVED TESTS</div><h2>Results history</h2></div><div class="result-actions"><span class="history-count" id="historyCount">0 saved</span><button class="small-button secondary" id="clearHistoryButton">Clear history</button></div></div>
+      <div class="card-heading"><div><div class="section-kicker">YOUR SAVED TESTS</div><h2>Results history</h2></div><div class="result-actions"><span class="history-count" id="historyCount">0 saved</span><button class="small-button secondary" id="exportHistoryButton">Export CSV</button><button class="small-button secondary" id="clearHistoryButton">Clear history</button></div></div>
       <div class="history-empty" id="historyEmpty">Completed tests on this browser will be saved here automatically.</div>
       <div class="history-list" id="historyList"></div>
     </section>
