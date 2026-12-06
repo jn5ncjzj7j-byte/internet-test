@@ -383,7 +383,7 @@ async function renderHistory() {
   await new Promise((resolve, reject) => {
     const store = pageTransaction.objectStore(historyStore);
     const anchor = historyAnchors[historyPage] ?? null;
-    const range = anchor === null ? null : historyDirection === "prev" ? IDBKeyRange.lowerBound(anchor, true) : IDBKeyRange.upperBound(anchor, true);
+    const range = anchor === null ? null : historyDirection === "prev" ? IDBKeyRange.lowerBound(anchor, false) : IDBKeyRange.upperBound(anchor, true);
     const direction = historyDirection === "prev" ? "next" : "prev";
     const request = store.openCursor(range, direction);
     request.onsuccess = () => {
