@@ -674,6 +674,6 @@ $("clearHistoryButton").addEventListener("click", async () => {
   try { await clearHistory(); } catch { window.alert("Could not clear test history in this browser."); }
 });
 getNetworkInfo();
-renderHistory();
+renderHistory().catch(() => { $("historyEmpty").textContent = "History storage is unavailable in this browser."; });
 if (navigator.connection) navigator.connection.addEventListener("change", getNetworkInfo);
 window.addEventListener("resize", drawGraph);
