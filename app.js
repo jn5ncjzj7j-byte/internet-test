@@ -3,7 +3,12 @@ const downloadEndpoint = "https://speed.cloudflare.com/__down";
 const uploadEndpoint = "https://speed.cloudflare.com/__up";
 const circumference = 361.3;
 const historyKey = "internet-test-history-v2";
-const maxHistory = 50;
+const historyDatabase = "internet-test-history-db";
+const historyStore = "results";
+const historyPageSize = 20;
+let historyPage = 1;
+let historyTotal = 0;
+let historyDbPromise = null;
 const profiles = {
   quick: { latency: 7, downloads: [1000000, 3000000], uploads: [1000000] },
   standard: { latency: 12, downloads: [1000000, 1000000, 5000000, 5000000, 10000000], uploads: [1000000, 2000000, 5000000] },
@@ -287,25 +292,142 @@ function renderQuality(result) {
   $("streamingRating").textContent = quality.streaming;
 }
 
-function readHistory() {
-  try {
-    const data = JSON.parse(localStorage.getItem(historyKey) || "[]");
-    return Array.isArray(data) ? data.filter(item => item && Number.isFinite(item.download) && Number.isFinite(item.upload) && Number.isFinite(item.ping) && Number.isFinite(item.jitter) && item.date) : [];
-  } catch {
-    return [];
-  }
+function openHistoryDatabase() {
+  if (historyDbPromise) return historyDbPromise;
+  historyDbPromise = new Promise((resolve, reject) => {
+    const request = indexedDB.open(historyDatabase, 1);
+    request.onupgradeneeded = () => {
+      const db = request.result;
+      if (!db.objectStoreNames.contains(historyStore)) {
+        const store = db.createObjectStore(historyStore, { keyPath: "id", autoIncrement: true });
+        store.createIndex("date", "date", { unique: false });
+      }
+    };
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error || new Error("Could not open history database"));
+  });
+  return historyDbPromise;
 }
 
-function saveHistory(result) {
-  const history = [result, ...readHistory()].slice(0, maxHistory);
-  try {
-    localStorage.setItem(historyKey, JSON.stringify(history));
-  } catch {
-    $("historyEmpty").textContent = "Browser storage is full. Export or clear older results to save more tests.";
-  }
-  renderHistory();
+function requestResult(request) {
+  return new Promise((resolve, reject) => {
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error || new Error("History request failed"));
+  });
 }
 
+async function migrateLegacyHistory(db) {
+  const legacy = localStorage.getItem(historyKey);
+  if (!legacy) return;
+  let entries = [];
+  try {
+    const parsed = JSON.parse(legacy);
+    if (Array.isArray(parsed)) entries = parsed.filter(item => item && Number.isFinite(item.download) && Number.isFinite(item.upload) && Number.isFinite(item.ping) && Number.isFinite(item.jitter) && item.date).reverse();
+  } catch {}
+  if (entries.length) {
+    const transaction = db.transaction(historyStore, "readwrite");
+    const store = transaction.objectStore(historyStore);
+    entries.forEach(item => store.add(item));
+    await new Promise((resolve, reject) => {
+      transaction.oncomplete = resolve;
+      transaction.onerror = () => reject(transaction.error || new Error("History migration failed"));
+      transaction.onabort = () => reject(transaction.error || new Error("History migration interrupted"));
+    });
+  }
+  localStorage.removeItem(historyKey);
+}
+
+async function addHistoryResult(result) {
+  const db = await openHistoryDatabase();
+  await migrateLegacyHistory(db);
+  const transaction = db.transaction(historyStore, "readwrite");
+  transaction.objectStore(historyStore).add(result);
+  await new Promise((resolve, reject) => {
+    transaction.oncomplete = resolve;
+    transaction.onerror = () => reject(transaction.error || new Error("Could not save result"));
+    transaction.onabort = () => reject(transaction.error || new Error("Saving result interrupted"));
+  });
+  historyPage = 1;
+  await renderHistory();
+}
+
+async function clearHistory() {
+  const db = await openHistoryDatabase();
+  await migrateLegacyHistory(db);
+  const transaction = db.transaction(historyStore, "readwrite");
+  transaction.objectStore(historyStore).clear();
+  await new Promise((resolve, reject) => {
+    transaction.oncomplete = resolve;
+    transaction.onerror = () => reject(transaction.error || new Error("Could not clear history"));
+    transaction.onabort = () => reject(transaction.error || new Error("Clearing history interrupted"));
+  });
+  historyPage = 1;
+  await renderHistory();
+}
+
+async function renderHistory() {
+  const db = await openHistoryDatabase();
+  await migrateLegacyHistory(db);
+  const countTransaction = db.transaction(historyStore, "readonly");
+  historyTotal = await requestResult(countTransaction.objectStore(historyStore).count());
+  const totalPages = Math.max(1, Math.ceil(historyTotal / historyPageSize));
+  historyPage = Math.min(Math.max(1, historyPage), totalPages);
+  const offset = (historyPage - 1) * historyPageSize;
+  const entries = [];
+  const pageTransaction = db.transaction(historyStore, "readonly");
+  await new Promise((resolve, reject) => {
+    let skipped = 0;
+    const request = pageTransaction.objectStore(historyStore).index("date").openCursor(null, "prev");
+    request.onsuccess = () => {
+      const cursor = request.result;
+      if (!cursor || entries.length >= historyPageSize) { resolve(); return; }
+      if (skipped < offset) skipped++;
+      else entries.push(cursor.value);
+      cursor.continue();
+    };
+    request.onerror = () => reject(request.error || new Error("Could not load history page"));
+  });
+  lastHistory = entries;
+  $("historyCount").textContent = historyTotal.toLocaleString() + " saved";
+  $("historyPageLabel").textContent = "Page " + historyPage.toLocaleString() + " of " + totalPages.toLocaleString();
+  $("historyEmpty").hidden = historyTotal > 0;
+  $("historyList").replaceChildren();
+  entries.forEach(result => {
+    const row = document.createElement("div");
+    row.className = "history-row";
+    const date = document.createElement("div");
+    date.className = "history-date";
+    date.textContent = new Date(result.date).toLocaleDateString();
+    const time = document.createElement("small");
+    time.textContent = new Date(result.date).toLocaleTimeString();
+    date.append(time);
+    row.append(date);
+    [["DOWNLOAD", result.download], ["UPLOAD", result.upload], ["PING", result.ping]].forEach(([label, value]) => {
+      const stat = document.createElement("div");
+      stat.className = "history-stat";
+      const name = document.createElement("span");
+      name.textContent = label;
+      const number = document.createElement("b");
+      number.textContent = label === "PING" ? value.toFixed(0) + " ms" : formatMbps(value) + " " + selectedUnit;
+      stat.append(name, number);
+      row.append(stat);
+    });
+    const share = document.createElement("button");
+    share.className = "history-share";
+    share.type = "button";
+    share.textContent = "Share";
+    share.addEventListener("click", () => shareResult(result).catch(error => {
+      if (error.name !== "AbortError") window.alert("Could not share this result on this device.");
+    }));
+    row.append(share);
+    $("historyList").append(row);
+  });
+  $("historyFirst").disabled = historyPage <= 1;
+  $("historyPrev").disabled = historyPage <= 1;
+  $("historyNext").disabled = historyPage >= totalPages;
+  $("historyLast").disabled = historyPage >= totalPages;
+  $("exportHistoryButton").disabled = entries.length === 0;
+}
 function resultCardCanvas(result) {
   const canvas = document.createElement("canvas");
   canvas.width = 1200;
@@ -437,19 +559,17 @@ function renderHistory() {
 }
 
 function exportHistory() {
-  const history = readHistory();
-  if (!history.length) return;
+  if (!lastHistory.length) return;
   const rows = [["Date", "Mode", "Download Mbps", "Upload Mbps", "Ping ms", "Jitter ms", "Quality"]];
-  history.forEach(item => rows.push([item.date, item.mode || "standard", item.download, item.upload, item.ping, item.jitter, rateQuality(item.download, item.upload, item.ping, item.jitter).overall]));
+  lastHistory.forEach(item => rows.push([item.date, item.mode || "standard", item.download, item.upload, item.ping, item.jitter, rateQuality(item.download, item.upload, item.ping, item.jitter).overall]));
   const csv = rows.map(row => row.map(value => '"' + String(value).replace(/"/g, '""') + '"').join(",")).join("\r\n");
   const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
   const link = document.createElement("a");
   link.href = url;
-  link.download = "internet-test-history.csv";
+  link.download = "internet-test-history-page-" + historyPage + ".csv";
   link.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
-
 function refreshDisplayedUnits() {
   $("speedUnit").textContent = selectedUnit;
   $("graphUnit").textContent = selectedUnit;
@@ -461,7 +581,7 @@ function refreshDisplayedUnits() {
     $("summaryUpload").textContent = formatMbps(currentResult.upload) + " " + selectedUnit;
     showSpeed(currentResult.download);
   }
-  renderHistory();
+  renderHistory().catch(() => {});
   drawGraph();
 }
 
@@ -504,7 +624,7 @@ async function startTest() {
     $("speedCaption").textContent = "DOWNLOAD SPEED";
     showSummary(result);
     renderQuality(result);
-    saveHistory(result);
+    await addHistoryResult(result);
   } catch (error) {
     if (error.name === "AbortError") {
       $("status").textContent = "Test cancelled";
@@ -539,10 +659,19 @@ $("shareButton").addEventListener("click", () => currentResult && shareResult(cu
 }));
 $("downloadCardButton").addEventListener("click", () => currentResult && downloadResultCard(currentResult));
 $("exportHistoryButton").addEventListener("click", exportHistory);
-$("clearHistoryButton").addEventListener("click", () => {
-  if (!readHistory().length || !window.confirm("Clear all saved test results from this browser?")) return;
-  localStorage.removeItem(historyKey);
-  renderHistory();
+$("historyFirst").addEventListener("click", () => { historyPage = 1; renderHistory().catch(() => {}); });
+$("historyPrev").addEventListener("click", () => { historyPage = Math.max(1, historyPage - 1); renderHistory().catch(() => {}); });
+$("historyNext").addEventListener("click", () => { historyPage++; renderHistory().catch(() => {}); });
+$("historyLast").addEventListener("click", async () => {
+  const db = await openHistoryDatabase();
+  const transaction = db.transaction(historyStore, "readonly");
+  const count = await requestResult(transaction.objectStore(historyStore).count());
+  historyPage = Math.max(1, Math.ceil(count / historyPageSize));
+  renderHistory().catch(() => {});
+});
+$("clearHistoryButton").addEventListener("click", async () => {
+  if (!historyTotal || !window.confirm("Clear all saved test results from this browser?")) return;
+  try { await clearHistory(); } catch { window.alert("Could not clear test history in this browser."); }
 });
 getNetworkInfo();
 renderHistory();
