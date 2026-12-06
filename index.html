@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#080d18">
-  <meta name="description" content="A clean, free browser-based internet speed test for download, upload, ping and jitter.">
+  <meta name="description" content="A free browser-based internet speed test with history, live graph, quality ratings and shareable results.">
   <title>Internet Test — Check your connection</title>
   <link rel="preconnect" href="https://speed.cloudflare.com">
   <link rel="stylesheet" href="styles.css">
@@ -17,28 +17,29 @@
       <span class="brand-mark"><span></span><span></span><span></span></span>
       <span>internet<span class="brand-light">test</span></span>
     </a>
-    <div class="top-actions">
-      <span class="live-dot"></span>
-      <span class="top-label">BROWSER SPEED TEST</span>
-    </div>
+    <div class="top-actions"><span class="live-dot"></span><span class="top-label">BROWSER SPEED TEST</span></div>
   </header>
-
   <main>
     <section class="intro">
       <div class="eyebrow">YOUR CONNECTION, MEASURED</div>
       <h1>How fast is your <span>internet?</span></h1>
-      <p>Measure your download, upload, latency and connection stability in seconds.</p>
+      <p>Measure speed, latency and stability, then track how your connection performs over time.</p>
     </section>
-
     <section class="test-panel" aria-label="Internet speed test">
       <div class="test-head">
-        <div>
-          <div class="section-kicker">SPEED TEST</div>
-          <div class="test-subtitle" id="status">Ready when you are</div>
+        <div><div class="section-kicker">SPEED TEST</div><div class="test-subtitle" id="status">Ready when you are</div></div>
+        <div class="test-tools">
+          <label class="unit-control">DISPLAY UNIT
+            <select id="unitSelect" aria-label="Speed display unit">
+              <option value="Mbps">Mbps</option>
+              <option value="MB/s">MB/s</option>
+              <option value="Kbps">Kbps</option>
+              <option value="KB/s">KB/s</option>
+            </select>
+          </label>
+          <div class="server-pill"><span class="server-icon">◎</span><span>Test server</span><strong>Cloudflare</strong></div>
         </div>
-        <div class="server-pill"><span class="server-icon">◎</span><span>Test server</span><strong>Cloudflare</strong></div>
       </div>
-
       <div class="main-test">
         <div class="gauge-wrap">
           <svg class="gauge" viewBox="0 0 300 190" role="img" aria-label="Speed meter">
@@ -46,44 +47,24 @@
             <path class="gauge-progress" id="gaugeProgress" d="M 35 160 A 115 115 0 0 1 265 160"></path>
             <circle class="gauge-cap" id="gaugeCap" cx="35" cy="160" r="5"></circle>
           </svg>
-          <div class="gauge-reading">
-            <div class="speed-value" id="speedValue">—</div>
-            <div class="speed-unit">Mbps</div>
-            <div class="speed-caption" id="speedCaption">YOUR SPEED</div>
-          </div>
+          <div class="gauge-reading"><div class="speed-value" id="speedValue">—</div><div class="speed-unit" id="speedUnit">Mbps</div><div class="speed-caption" id="speedCaption">YOUR SPEED</div></div>
         </div>
-        <button class="start-button" id="startButton" type="button">
-          <span class="button-icon">▶</span>
-          <span id="buttonText">GO</span>
-        </button>
+        <button class="start-button" id="startButton" type="button"><span class="button-icon">▶</span><span id="buttonText">GO</span></button>
         <div class="phase-label" id="phaseLabel">Press GO to begin</div>
       </div>
-
       <div class="metrics">
-        <article class="metric-card">
-          <div class="metric-top"><span class="metric-symbol ping-symbol">↗</span><span class="metric-name">PING</span></div>
-          <div class="metric-value" id="pingValue">— <small>ms</small></div>
-          <div class="metric-foot">Response time</div>
-        </article>
-        <article class="metric-card">
-          <div class="metric-top"><span class="metric-symbol jitter-symbol">〰</span><span class="metric-name">JITTER</span></div>
-          <div class="metric-value" id="jitterValue">— <small>ms</small></div>
-          <div class="metric-foot">Connection variation</div>
-        </article>
-        <article class="metric-card">
-          <div class="metric-top"><span class="metric-symbol down-symbol">↓</span><span class="metric-name">DOWNLOAD</span></div>
-          <div class="metric-value" id="downloadValue">— <small>Mbps</small></div>
-          <div class="metric-foot">Getting data</div>
-        </article>
-        <article class="metric-card">
-          <div class="metric-top"><span class="metric-symbol up-symbol">↑</span><span class="metric-name">UPLOAD</span></div>
-          <div class="metric-value" id="uploadValue">— <small>Mbps</small></div>
-          <div class="metric-foot">Sending data</div>
-        </article>
+        <article class="metric-card"><div class="metric-top"><span class="metric-symbol ping-symbol">↗</span><span class="metric-name">PING</span></div><div class="metric-value" id="pingValue">— <small>ms</small></div><div class="metric-foot">Response time</div></article>
+        <article class="metric-card"><div class="metric-top"><span class="metric-symbol jitter-symbol">〰</span><span class="metric-name">JITTER</span></div><div class="metric-value" id="jitterValue">— <small>ms</small></div><div class="metric-foot">Connection variation</div></article>
+        <article class="metric-card"><div class="metric-top"><span class="metric-symbol down-symbol">↓</span><span class="metric-name">DOWNLOAD</span></div><div class="metric-value" id="downloadValue">— <small>Mbps</small></div><div class="metric-foot">Getting data</div></article>
+        <article class="metric-card"><div class="metric-top"><span class="metric-symbol up-symbol">↑</span><span class="metric-name">UPLOAD</span></div><div class="metric-value" id="uploadValue">— <small>Mbps</small></div><div class="metric-foot">Sending data</div></article>
       </div>
       <div class="progress-row"><div class="progress-track"><div id="progressBar"></div></div><span id="progressText">0%</span></div>
     </section>
-
+    <section class="graph-card info-card">
+      <div class="card-heading"><div><div class="section-kicker">LIVE PERFORMANCE</div><h2>Real-time speed graph</h2></div><span class="graph-live" id="graphState">WAITING</span></div>
+      <div class="graph-legend"><span><i class="legend-download"></i> Download</span><span><i class="legend-upload"></i> Upload</span><span class="graph-unit" id="graphUnit">Mbps</span></div>
+      <div class="graph-wrap"><canvas id="speedGraph" aria-label="Live download and upload speed graph" role="img"></canvas><div class="graph-empty" id="graphEmpty">Your live speed samples will appear here during a test.</div></div>
+    </section>
     <section class="details-grid">
       <article class="info-card">
         <div class="card-heading"><div><div class="section-kicker">TEST DETAILS</div><h2>Connection info</h2></div><span class="card-icon">⌁</span></div>
@@ -92,21 +73,29 @@
         <div class="detail-line"><span>Data saver</span><strong id="saveData">—</strong></div>
         <div class="detail-line"><span>Test location</span><strong>Cloudflare network</strong></div>
       </article>
-      <article class="info-card history-card">
-        <div class="card-heading"><div><div class="section-kicker">LATEST RESULT</div><h2>Your test summary</h2></div><span class="card-icon">◷</span></div>
-        <div id="summaryEmpty" class="summary-empty">Your results will appear here after the test.</div>
-        <div id="summaryResult" class="summary-result" hidden>
-          <div class="summary-main"><strong id="summaryDownload">—</strong><span>Mbps download</span></div>
-          <div class="summary-mini"><span>Upload <b id="summaryUpload">—</b></span><span>Ping <b id="summaryPing">—</b> ms</span></div>
-          <div class="summary-date" id="summaryDate"></div>
-        </div>
+      <article class="info-card quality-card">
+        <div class="card-heading"><div><div class="section-kicker">CONNECTION HEALTH</div><h2>Quality rating</h2></div><span class="card-icon">✦</span></div>
+        <div class="quality-rating" id="qualityRating">Not tested</div>
+        <p class="quality-description" id="qualityDescription">Run a speed test to see how your connection may handle everyday activities.</p>
+        <div class="quality-grid"><div><span>Gaming</span><b id="gamingRating">—</b></div><div><span>Video calls</span><b id="callsRating">—</b></div><div><span>Streaming</span><b id="streamingRating">—</b></div></div>
+        <p class="quality-note">Ratings are estimates based on measured speed, ping and jitter, not guarantees for any app or service.</p>
       </article>
     </section>
-
-    <section class="about">
-      <div class="about-icon">i</div>
-      <div><strong>About this test</strong><p>This test uses Cloudflare's public speed-test service. Results depend on your device, Wi-Fi signal, network traffic and distance to the test server. For the most accurate result, pause large downloads and stay near your router.</p></div>
+    <section class="info-card latest-card">
+      <div class="card-heading"><div><div class="section-kicker">LATEST RESULT</div><h2>Your test summary</h2></div><div class="result-actions"><button class="small-button" id="shareButton" disabled>Share card</button><button class="small-button secondary" id="downloadCardButton" disabled>Save image</button></div></div>
+      <div id="summaryEmpty" class="summary-empty">Your results will appear here after the test.</div>
+      <div id="summaryResult" class="summary-result" hidden>
+        <div class="summary-main"><strong id="summaryDownload">—</strong><span id="summaryDownloadUnit">Mbps download</span></div>
+        <div class="summary-mini"><span>Upload <b id="summaryUpload">—</b></span><span>Ping <b id="summaryPing">—</b> ms</span><span>Jitter <b id="summaryJitter">—</b> ms</span></div>
+        <div class="summary-date" id="summaryDate"></div>
+      </div>
     </section>
+    <section class="info-card history-section">
+      <div class="card-heading"><div><div class="section-kicker">YOUR SAVED TESTS</div><h2>Results history</h2></div><div class="result-actions"><span class="history-count" id="historyCount">0 saved</span><button class="small-button secondary" id="clearHistoryButton">Clear history</button></div></div>
+      <div class="history-empty" id="historyEmpty">Completed tests on this browser will be saved here automatically.</div>
+      <div class="history-list" id="historyList"></div>
+    </section>
+    <section class="about"><div class="about-icon">i</div><div><strong>About this test</strong><p>This test uses Cloudflare's public speed-test service. Results depend on your device, Wi-Fi signal, network traffic and distance to the test server. The graph shows samples measured during this test. History is stored locally in this browser. For the most accurate result, pause large downloads and stay near your router.</p></div></section>
   </main>
   <footer><span>INTERNET TEST</span><span>Free · No account · Runs in your browser</span></footer>
   <script src="app.js"></script>
