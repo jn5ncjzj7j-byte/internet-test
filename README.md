@@ -1,6 +1,7 @@
 # Internet Test
 
 A free, responsive browser-based internet speed test. No account, app install, or API key required.
+https://jn5ncjzj7j-byte.github.io/internet-test/
 
 ## Features
 
